@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="80" fill="#1a1614"/>
+  <rect x="48" y="48" width="416" height="416" rx="60" fill="#1a1614"/>
+  <!-- paper / image frame -->
+  <rect x="100" y="90" width="220" height="280" rx="10" fill="#f5f0e8" stroke="#c8a96e" stroke-width="6"/>
+  <!-- coloring lines on paper -->
+  <line x1="130" y1="170" x2="290" y2="170" stroke="#3a3330" stroke-width="5" stroke-linecap="round"/>
+  <line x1="130" y1="210" x2="270" y2="210" stroke="#3a3330" stroke-width="5" stroke-linecap="round"/>
+  <line x1="130" y1="250" x2="280" y2="250" stroke="#3a3330" stroke-width="5" stroke-linecap="round"/>
+  <line x1="130" y1="290" x2="260" y2="290" stroke="#3a3330" stroke-width="5" stroke-linecap="round"/>
+  <!-- mountain outline on paper -->
+  <polyline points="130,330 175,240 220,290 255,220 290,330" fill="none" stroke="#3a3330" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- pencil -->
+  <g transform="translate(270,200) rotate(-35)">
+    <rect x="-14" y="-110" width="28" height="130" rx="4" fill="#c8a96e"/>
+    <polygon points="-14,20 14,20 0,54" fill="#f5f0e8"/>
+    <polygon points="-7,44 7,44 0,54" fill="#3a3330"/>
+    <rect x="-14" y="-120" width="28" height="14" rx="3" fill="#9e4f2a"/>
+    <rect x="-14" y="-134" width="28" height="14" rx="3" fill="#8a7249"/>
+  </g>
+</svg>

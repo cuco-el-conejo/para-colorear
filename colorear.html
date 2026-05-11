@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Colorear</title>
+
+<!-- ── PWA ── -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f4f6f8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Para Colorear">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #f4f6f8;
+    --surface:   #ffffff;
+    --surface2:  #eef0f3;
+    --border:    #d8dce2;
+    --ink:       #1e2230;
+    --mid:       #6b7280;
+    --light-mid: #9ca3af;
+    --accent:    #3b7dd8;
+    --accent-dim:#1d4f9a;
+    --accent-bg: #e8f0fd;
+    --danger:    #d93b3b;
+    --shadow:    0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.05);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  header {
+    padding: 2rem 3rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  header span {
+    font-size: 0.7rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    border: 1px solid var(--accent);
+    padding: 0.2em 0.6em;
+    border-radius: 2px;
+    background: var(--accent-bg);
+  }
+
+  /* install banner */
+  #installBanner {
+    display: none;
+    background: var(--accent-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 2rem;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  #installBanner.visible { display: flex; }
+  #installBanner p { font-size: 0.72rem; color: var(--ink); flex: 1; }
+  #installBanner p strong { color: var(--accent-dim); }
+  #btnInstall {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 0.45rem 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border-radius: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #btnInstall:hover { background: var(--accent-dim); }
+  #btnDismiss {
+    background: transparent;
+    color: var(--mid);
+    border: none;
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 0.2rem 0.4rem;
+  }
+
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem 2rem 4rem;
+  }
+
+  /* ── DROP ZONE ── */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 3.5rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    background: var(--surface);
+    transition: border-color 0.2s, background 0.2s;
+    box-shadow: var(--shadow);
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+  .drop-zone-icon {
+    font-size: 2.8rem;
+    margin-bottom: 1rem;
+    opacity: 0.6;
+    display: block;
+  }
+  .drop-zone p {
+    font-size: 0.8rem;
+    color: var(--mid);
+    line-height: 1.8;
+  }
+  .drop-zone strong { color: var(--accent); }
+  #fileInput { display: none; }
+
+  /* ── WORKSPACE ── */
+  .workspace {
+    display: none;
+    margin-top: 2rem;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .workspace.visible { display: flex; }
+
+  /* ── CANVAS AREA ── */
+  .canvas-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  @media (max-width: 700px) {
+    .canvas-grid { grid-template-columns: 1fr; }
+    header { padding: 1.2rem 1.2rem 1rem; }
+    main { padding: 1.2rem 1rem 3rem; }
+  }
+
+  .canvas-panel {
+    background: var(--surface);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .canvas-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--mid);
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .canvas-wrapper {
+    background: #f9f9f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+  }
+  canvas {
+    max-width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* ── CONTROLS ── */
+  .controls {
+    background: var(--surface);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: center;
+    box-shadow: var(--shadow);
+  }
+  .control-group { flex: 1; min-width: 220px; }
+  .control-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent-dim);
+    margin-bottom: 0.8rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .control-label em {
+    font-style: normal;
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .slider-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .slider-track span {
+    font-size: 0.6rem;
+    color: var(--light-mid);
+    white-space: nowrap;
+    min-width: 42px;
+    text-align: center;
+  }
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 3px;
+    background: var(--border);
+    outline: none;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1px var(--accent), 0 2px 6px rgba(59,125,216,0.3);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  input[type=range]::-moz-range-thumb {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #fff;
+    cursor: pointer;
+  }
+
+  .btn-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 2px 8px rgba(59,125,216,0.3);
+    white-space: nowrap;
+  }
+  .btn-download:hover { background: var(--accent-dim); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(59,125,216,0.35); }
+  .btn-download:active { transform: translateY(0); }
+  .btn-download:disabled { background: var(--light-mid); box-shadow: none; cursor: not-allowed; transform: none; }
+
+  .btn-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: transparent;
+    color: var(--mid);
+    border: 1px solid var(--border);
+    padding: 0.75rem 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .btn-reset:hover { color: var(--ink); border-color: var(--mid); background: var(--surface2); }
+
+  .btn-row {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .processing-badge {
+    display: none;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--danger);
+    animation: blink 0.8s ease-in-out infinite;
+  }
+  .processing-badge.visible { display: inline-block; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Para Colorear</h1>
+  <span>Convertidor de imágenes</span>
+</header>
+
+<!-- Install prompt banner -->
+<div id="installBanner">
+  <p>📲 <strong>Instala esta app</strong> en tu dispositivo para usarla sin internet</p>
+  <button id="btnInstall">⬇ Instalar</button>
+  <button id="btnDismiss" title="Cerrar">✕</button>
+</div>
+
+<main>
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept="image/*" capture="environment">
+    <span class="drop-zone-icon">🖼</span>
+    <p>
+      <strong>Arrastra una imagen aquí</strong><br>
+      o toca para seleccionar o tomar foto<br>
+      <br>
+      JPG · PNG · WebP · GIF
+    </p>
+  </div>
+
+  <div class="workspace" id="workspace">
+    <div class="canvas-grid">
+      <div class="canvas-panel">
+        <div class="canvas-label">Original</div>
+        <div class="canvas-wrapper">
+          <canvas id="canvasOriginal"></canvas>
+        </div>
+      </div>
+      <div class="canvas-panel">
+        <div class="canvas-label">Para colorear</div>
+        <div class="canvas-wrapper">
+          <canvas id="canvasResult"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <div class="control-label">
+          Detalle de líneas
+          <em id="sliderVal">50</em>
+        </div>
+        <div class="slider-track">
+          <span>Mínimo</span>
+          <input type="range" id="lineDetail" min="1" max="100" value="50">
+          <span>Máximo</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <span class="processing-badge" id="processingBadge">● Procesando…</span>
+        <button class="btn-reset" id="btnReset">↺ Nueva imagen</button>
+        <button class="btn-download" id="btnDownload">⬇ Descargar PNG</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── Service Worker ───────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .catch(err => console.warn('SW registration failed:', err));
+}
+
+// ── Install prompt ───────────────────────────────────────────
+let deferredPrompt = null;
+const installBanner = document.getElementById('installBanner');
+const btnInstall    = document.getElementById('btnInstall');
+const btnDismiss    = document.getElementById('btnDismiss');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBanner.classList.add('visible');
+});
+
+btnInstall.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBanner.classList.remove('visible');
+});
+
+btnDismiss.addEventListener('click', () => {
+  installBanner.classList.remove('visible');
+});
+
+window.addEventListener('appinstalled', () => {
+  installBanner.classList.remove('visible');
+  deferredPrompt = null;
+});
+
+// ── App logic ────────────────────────────────────────────────
+(function () {
+  const dropZone    = document.getElementById('dropZone');
+  const fileInput   = document.getElementById('fileInput');
+  const workspace   = document.getElementById('workspace');
+  const canvasOrig  = document.getElementById('canvasOriginal');
+  const canvasRes   = document.getElementById('canvasResult');
+  const slider      = document.getElementById('lineDetail');
+  const sliderVal   = document.getElementById('sliderVal');
+  const btnDownload = document.getElementById('btnDownload');
+  const btnReset    = document.getElementById('btnReset');
+  const badge       = document.getElementById('processingBadge');
+
+  let originalImageData = null;
+  let debounceTimer     = null;
+
+  // Load image
+  dropZone.addEventListener('click', () => fileInput.click());
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) loadImage(file);
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) loadImage(fileInput.files[0]);
+  });
+
+  btnReset.addEventListener('click', () => {
+    workspace.classList.remove('visible');
+    fileInput.value = '';
+    originalImageData = null;
+    slider.value = 50;
+    sliderVal.textContent = '50';
+  });
+
+  function loadImage(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1600;
+        let w = img.width, h = img.height;
+        if (w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+
+        canvasOrig.width  = w;
+        canvasOrig.height = h;
+        const ctxO = canvasOrig.getContext('2d');
+        ctxO.drawImage(img, 0, 0, w, h);
+        originalImageData = ctxO.getImageData(0, 0, w, h);
+
+        canvasRes.width  = w;
+        canvasRes.height = h;
+
+        workspace.classList.add('visible');
+        processImage();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Slider
+  slider.addEventListener('input', () => {
+    sliderVal.textContent = slider.value;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(processImage, 80);
+  });
+
+  // Processing pipeline
+  function processImage() {
+    if (!originalImageData) return;
+    badge.classList.add('visible');
+    btnDownload.disabled = true;
+
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const detail    = parseInt(slider.value, 10);
+        const threshold = Math.round(130 - detail * 1.2);
+
+        const { width: w, height: h } = originalImageData;
+        const src = originalImageData.data;
+
+        // 1. Grayscale
+        const gray = new Float32Array(w * h);
+        for (let i = 0; i < src.length; i += 4) {
+          gray[i >> 2] = 0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2];
+        }
+
+        // 2. Gaussian blur 5x5
+        const blurred = gaussianBlur5x5(gray, w, h);
+
+        // 3. Sobel edge detection
+        const edges = sobelMagnitude(blurred, w, h);
+
+        // 4. Threshold → black lines on white
+        const out = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0; i < w * h; i++) {
+          const px = edges[i] > threshold ? 0 : 255;
+          const o  = i * 4;
+          out[o] = out[o+1] = out[o+2] = px;
+          out[o+3] = 255;
+        }
+
+        canvasRes.getContext('2d').putImageData(new ImageData(out, w, h), 0, 0);
+        badge.classList.remove('visible');
+        btnDownload.disabled = false;
+      }, 10);
+    });
+  }
+
+  const G5 = [2,4,5,4,2,4,9,12,9,4,5,12,15,12,5,4,9,12,9,4,2,4,5,4,2];
+  const G5_SUM = G5.reduce((a,b)=>a+b,0);
+
+  function gaussianBlur5x5(gray, w, h) {
+    const out = new Float32Array(w * h);
+    for (let y = 2; y < h-2; y++) {
+      for (let x = 2; x < w-2; x++) {
+        let sum = 0, ki = 0;
+        for (let ky = -2; ky <= 2; ky++)
+          for (let kx = -2; kx <= 2; kx++)
+            sum += gray[(y+ky)*w+(x+kx)] * G5[ki++];
+        out[y*w+x] = sum / G5_SUM;
+      }
+    }
+    return out;
+  }
+
+  const Kx = [-1,0,1,-2,0,2,-1,0,1];
+  const Ky = [-1,-2,-1,0,0,0,1,2,1];
+
+  function sobelMagnitude(gray, w, h) {
+    const out = new Float32Array(w * h);
+    let maxVal = 0;
+    for (let y = 1; y < h-1; y++) {
+      for (let x = 1; x < w-1; x++) {
+        let gx = 0, gy = 0, ki = 0;
+        for (let ky = -1; ky <= 1; ky++)
+          for (let kx = -1; kx <= 1; kx++) {
+            const p = gray[(y+ky)*w+(x+kx)];
+            gx += p*Kx[ki]; gy += p*Ky[ki++];
+          }
+        const mag = Math.sqrt(gx*gx+gy*gy);
+        out[y*w+x] = mag;
+        if (mag > maxVal) maxVal = mag;
+      }
+    }
+    if (maxVal > 0)
+      for (let i = 0; i < out.length; i++) out[i] = (out[i]/maxVal)*255;
+    return out;
+  }
+
+  // Download
+  btnDownload.addEventListener('click', () => {
+    canvasRes.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a   = document.createElement('a');
+      a.href = url; a.download = 'para-colorear.png';
+      a.click();
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  });
+})();
+</script>
+
+</body>
+</html>
